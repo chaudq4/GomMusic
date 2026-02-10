@@ -47,5 +47,12 @@ class PlaybackViewModel @Inject constructor() : ViewModel() {
         }
     }
 
+    fun next() {
+
+    }
+
+    fun previous() {
+    }
+
 
 }

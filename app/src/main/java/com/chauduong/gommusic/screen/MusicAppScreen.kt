@@ -1,5 +1,12 @@
 package com.chauduong.gommusic.screen
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,8 +31,12 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +56,8 @@ import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.PagerState
 import androidx.wear.compose.foundation.pager.VerticalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
+import com.chauduong.gommusic.MainActivity.Companion.LocalColorThemeConfig
+import com.chauduong.gommusic.MainActivity.Companion.LocalDataConfig
 import kotlinx.coroutines.launch
 
 const val ROUTE_PLAYBACK_SCREEN = "ROUTE_PLAYBACK_SCREEN"
@@ -58,10 +71,14 @@ fun MusicAppScreen() {
     val pagerState = rememberPagerState(initialPage = 0) {
         4
     }
+    var isShowPlaying by remember {
+        mutableStateOf(false)
+    }
+    val items = listOf("Playback", "Playing", "Playlist", "Setting")
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(LocalColorThemeConfig.current.colorBackground)
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -72,9 +89,9 @@ fun MusicAppScreen() {
             HorizontalPager(
                 pagerState, modifier = Modifier
                     .padding(bottom = 200.dp)
-                    .fillMaxSize()
-            ) {
-                when (pagerState.currentPage) {
+                    .fillMaxSize(), key = { index -> items[index] }
+            ) { page ->
+                when (page) {
                     0 -> {
                         PlaybackScreen()
                     }
@@ -93,12 +110,26 @@ fun MusicAppScreen() {
                 }
 
             }
-            if (pagerState.currentPage != 3) {
+            AnimatedVisibility(
+                modifier = Modifier
+                    .padding(bottom = LocalDataConfig.current.heightMenu)
+                    .height(LocalDataConfig.current.heightControlView)
+                    .align(Alignment.BottomCenter),
+                visible = pagerState.currentPage != 3 && !isShowPlaying,
+                enter = slideInVertically(
+                    initialOffsetY = { fullHeight -> fullHeight },
+                    animationSpec = spring(stiffness = Spring.StiffnessVeryLow)
+                ) + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessVeryLow)),
+                exit = slideOutVertically(
+                    targetOffsetY = { fullHeight -> fullHeight },
+                    animationSpec = spring(stiffness = Spring.StiffnessLow)
+                ) + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow))
+            ) {
                 PlayerControlView(
                     modifier = Modifier
-                        .padding(bottom = 70.dp)
-                        .height(130.dp)
-                        .align(Alignment.BottomCenter)
+                        .fillMaxSize(), onClickShowPlaying = {
+                        isShowPlaying = true
+                    }
 
                 )
             }
@@ -107,8 +138,23 @@ fun MusicAppScreen() {
                     .background(Color.White)
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(70.dp), pagerState = pagerState
+                    .height(LocalDataConfig.current.heightMenu), pagerState = pagerState
             )
+            AnimatedVisibility(
+                isShowPlaying, enter = slideInVertically(
+                    initialOffsetY = { fullHeight -> fullHeight - 250.dp.value.toInt() },
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                ),
+                exit = slideOutVertically(
+                    targetOffsetY = { fullHeight -> fullHeight },
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                )
+            ) {
+
+                PlayingScreen() {
+                    isShowPlaying = false
+                }
+            }
         }
 
 
@@ -123,7 +169,11 @@ fun BottomMenu(modifier: Modifier = Modifier, pagerState: PagerState) {
     listMenuItem.add(MenuBottomItem(1, "Favorite", Icons.Default.FavoriteBorder))
     listMenuItem.add(MenuBottomItem(2, "Playlist", Icons.Default.QueueMusic))
     listMenuItem.add(MenuBottomItem(3, "Setting", Icons.Default.Settings))
-    Row(modifier = modifier, horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.SpaceAround,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         listMenuItem.forEach {
             ButtonMenuItem(
                 isSelected = pagerState.currentPage == it.index,

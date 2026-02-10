@@ -111,6 +111,8 @@ dependencies {
     implementation  'com.github.massoudss:waveformSeekBar:5.0.2'
 //    implementation("ir.mahozad.multiplatform:wavy-slider:2.2.0")
     implementation 'com.github.lincollincol:amplituda:2.2.2'
+    def lottieVersion = "6.7.1"
+    implementation "com.airbnb.android:lottie:$lottieVersion"
 
 }
 kapt {
